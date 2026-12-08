@@ -37,10 +37,15 @@ class FusedInvRopeFP8QuantKernel(
         launch_pdl: bool
         quantize: bool
 
-    @staticmethod
     # scale_stride_k = align(num_tokens, 4) is only 4-aligned, so its Triton int
     # class varies with batch size; not specialized so one warmup key covers all
     # (int64-cast, so perf-neutral).
+    # The comment has to sit above BOTH decorators: inspect.BlockFinder.tokeneater marks
+    # started=True on a bare COMMENT line, so anything between two decorators makes
+    # inspect.getsourcelines return only the decorator prefix and triton's JITCallable dies
+    # ("No function definition found for kernel" at import; "expected an indented block" at
+    # first compile). See MERLIN-PATCHES.md.
+    @staticmethod
     @triton.jit(do_not_specialize=["num_tokens", "scale_stride_k"])
     def kernel(
         o_ptr,

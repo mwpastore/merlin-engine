@@ -17,8 +17,11 @@ from vllm.v1.worker.gpu.sample.gumbel import (
 from vllm.v1.worker.gpu.sample.watermark import philox_gumbel_block_argmax
 
 
-@triton.jit
 # The stable path sums every term except the single maximum separately, so tiny mass beside one maximum is not lost.
+# Above @triton.jit on purpose: a comment between the decorator and the def makes
+# inspect.getsourcelines return the decorator alone and triton cannot parse the kernel
+# (IndentationError at the first rejection_sample call, killing the engine during warm-up).
+@triton.jit
 def _compute_max_and_sumexp(logits, STABLE_RESIDUAL: tl.constexpr = False):
     if STABLE_RESIDUAL:
         peak, peak_idx = tl.max(logits, axis=0, return_indices=True)
