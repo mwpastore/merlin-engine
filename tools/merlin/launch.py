@@ -2419,7 +2419,10 @@ def _build_flash_next(reg, p, checkpoint, ckpt, env, extra, repo: Path) -> Plan:
         notes.append(f"topo: note: AUTO_TOPO='{auto_topo}' is not 0, 1 or strict; the selector stays off")
         topo_on = False
 
-    env["PYTHONPATH"] = tree
+    # opt-in debug/override path: the caller's PYTHONPATH used to be dropped here, so a
+    # sitecustomize probe never reached the serving interpreter.
+    extra_py = os.environ.get("MERLIN_EXTRA_PYTHONPATH", "")
+    env["PYTHONPATH"] = tree + (":" + extra_py if extra_py else "")
     env["VLLM_MEMORY_PROFILER_ESTIMATE_CUDAGRAPHS"] = "0"
     # platform: GPUs, interconnect, layout
     modes = ic["modes"]
